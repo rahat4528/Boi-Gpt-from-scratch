@@ -1,0 +1,10 @@
+# Windows users who want CUDA support should install torch from the official PyTorch CUDA wheel index:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu124
+# Note: Kaggle and Google Colab environments already ship PyTorch pre-installed.
+torch>=2.1.0
+tiktoken>=0.5.0
+requests>=2.31.0
+tqdm>=4.66.0
+matplotlib>=3.8.0
+nbformat>=5.9.0
+safetensors>=0.4.0

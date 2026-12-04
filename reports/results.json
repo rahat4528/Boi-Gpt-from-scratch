@@ -1,0 +1,162 @@
+{
+  "generated_on": "2026-12-04 16:17:39 UTC",
+  "command": "python -m src.evaluate --scratch_ckpt checkpoints/best_gpt2.pth --pretrained_size small --instruct_ckpt checkpoints/instruct_gpt2.pth --skip_missing",
+  "device": "cpu",
+  "phase1_history": {
+    "logged_steps": 1,
+    "last_step": 20,
+    "best_val_loss": 8.1696,
+    "best_step": 20
+  },
+  "perplexity": [
+    {
+      "model": "from_scratch",
+      "parameters": 30037632,
+      "context_length": 256,
+      "val_loss": 8.2814,
+      "perplexity": 3949.9
+    },
+    {
+      "model": "pretrained_small",
+      "parameters": 124439808,
+      "context_length": 1024,
+      "val_loss": 4.0628,
+      "perplexity": 58.14
+    },
+    {
+      "model": "instruct_tuned",
+      "parameters": 124439808,
+      "context_length": 1024,
+      "val_loss": 3.9184,
+      "perplexity": 50.32
+    }
+  ],
+  "instruct_eval": {
+    "dataset": "raschka",
+    "val_examples": 55,
+    "val_loss": 1.7737
+  },
+  "sample_comparisons": [
+    {
+      "kind": "plain",
+      "prompt": "Every effort moves you",
+      "outputs": {
+        "from_scratch": "Every effort moves you,,\n \ufffd, a,,,!\n\n\u201d\n He\n\n\n, two,,\n\n\n,\n,,,\n\ns.,, and, a, at the of\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n to\n of,,\n\n\ns, and,, two\ufffd,\n\n\n\n",
+        "pretrained_small": "Every effort moves you toward finding a great new way to practice something!\n\nWhat is the best way to practice, what is the most effective way to practice, what is the best way to practice, and how do you find the best way to practice it?\n\nThe answer is to be a teacher. And to be a teacher is to be able to teach the most effective way to practice.\n\nWhen",
+        "instruct_tuned": "Every effort moves you toward finding a great new way to live. You can start by going to your local bookstore, or by visiting their website. If you are interested in learning more about online shopping, you can also visit their website.<|endoftext|>"
+      }
+    },
+    {
+      "kind": "plain",
+      "prompt": "I am hungry ",
+      "outputs": {
+        "from_scratch": "I am hungry ,,\n \ufffd, a,,,!\n\n\u2019\n\n\n\n\n, two, and\n\n\n\n\n,,,\n\n\n_,, and, a, at the of\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n to\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n",
+        "pretrained_small": "I am hungry !\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat",
+        "instruct_tuned": "I am hungry !\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat!\"\n\n\"Eat"
+      }
+    },
+    {
+      "kind": "plain",
+      "prompt": "The capital of France is",
+      "outputs": {
+        "from_scratch": "The capital of France is,,\n \ufffd, a,,,!\n\n\u201d\n,\n\n\n, two,,\n\n\n,\n,,,\n\ns.,, and, a, at the\n\n,,,\n\n\n\n\n\n\n\n\n,\n\n to\n\n\n\n\n\n\nM, and,, two\ufffd,\n\n\n\n",
+        "pretrained_small": "The capital of France is not only an ideal place to live but also a perfect place for business. If you like the feeling of being at the airport and you need to go through a customs check at the airport, you can do that. French travelers are very happy to take their passport to the airport on a regular basis. It's a good way to experience Parisian life and to learn more about the city.\n\n",
+        "instruct_tuned": "The capital of France is not only an ideal place to live but also a perfect place for business. If you like the feeling of being at the heart of a city, this is a perfect place.\n\nGet direct access to our top weekly content, contests, and perks.\n\nDH Vancouver Staff Daily Hive is the evolution of Vancity Buzz, established in Vancouver in 2008. In 2016, the publication rebranded"
+      }
+    },
+    {
+      "kind": "plain",
+      "prompt": "Once upon a time",
+      "outputs": {
+        "from_scratch": "Once upon a time,,\n \ufffd, a,,,!\n\n\u2019\n He\n\n\n, two,,\n\n\n,\n,,,\n\ns.,, and, a, at the of\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n to\n of,,\n\n\ns, and,, two\ufffd,\n\n\n\n",
+        "pretrained_small": "Once upon a time, I realized I was a monster. I was a monster because I had been born into this world and I had to learn to live in it. I was a monster because I had to survive. I didn't know it was true. I still do.\n\nAt the same time, I also realized that I was being controlled by all of the people. I had become a monster because I",
+        "instruct_tuned": "Once upon a time, I was a student of nature. I was always an explorer.\n\nAnd now I want to know why?\n\nI want to learn why so many people want to be guided.\n\nI want to know how we can better appreciate nature.\n\nI want to understand why people care so much about nature.<|endoftext|>"
+      }
+    },
+    {
+      "kind": "instruction",
+      "entry": {
+        "instruction": "Explain what photosynthesis is in two sentences.",
+        "input": ""
+      },
+      "prompt": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nExplain what photosynthesis is in two sentences.\n\n### Response:\n",
+      "outputs": {
+        "from_scratch": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nExplain what photosynthesis is in two sentences.\n\n### Response:\n\n\n\n \ufffd, a,,,!\n\n\u201d\n,\n\n\n, two\n\n\n\n\n,\n,,,\n\ns.,, and, a\n\n\n\n\n,,\n\n\n\n\n\n\n\n\n\n\n\n\n to\n\n\n\n\n\n\n\n,\n\n\n two\ufffd,\n\n\n\n",
+        "pretrained_small": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nExplain what photosynthesis is in two sentences.\n\n### Response:\n\nThe response contains a list of photosynthetic plants or fungi.\n\n### Message:\n\nWhat do these photosynthetic plants or fungi do?\n\n### Response:\n\nThe response contains the following message:\n\nThe task is to extract the results of a simple study. The results of this study are to be used for the next step of the study.\n\n###",
+        "instruct_tuned": "Explain what photosynthesis is in two sentences."
+      }
+    },
+    {
+      "kind": "instruction",
+      "entry": {
+        "instruction": "Rewrite the following sentence in a more formal tone.",
+        "input": "I can't wait to see what happens next!"
+      },
+      "prompt": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nRewrite the following sentence in a more formal tone.\n\n### Input:\nI can't wait to see what happens next!\n\n### Response:\n",
+      "outputs": {
+        "from_scratch": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nRewrite the following sentence in a more formal tone.\n\n### Input:\nI can't wait to see what happens next!\n\n### Response:\n\n\n\n \ufffd, a,,,!\n\n\u201d\n,\n\n\n, two\n\n\n\n\n,\n,,,\n\ns.,, and, a\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n,\n\n to\n of,,\n\n\n\n,\n\n\n two\ufffd,\n\n\n\n",
+        "pretrained_small": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nRewrite the following sentence in a more formal tone.\n\n### Input:\nI can't wait to see what happens next!\n\n### Response:\n\n\"Hello, I'm a customer service representative from my company. Please try to understand the situation. I don't know why you need to respond in this way. I'll try to answer your question at the time it is received.\"\n\n### Response:\n\n\"It is your company's responsibility to do what we say, but please take this as a warning. We cannot assist you",
+        "instruct_tuned": "Thank you."
+      }
+    },
+    {
+      "kind": "instruction",
+      "entry": {
+        "instruction": "List three primary colors.",
+        "input": ""
+      },
+      "prompt": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nList three primary colors.\n\n### Response:\n",
+      "outputs": {
+        "from_scratch": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nList three primary colors.\n\n### Response:\n,,\n \ufffd, a,,,!\n\n\u201d\n He\n\n\n, two\n\n\n\n\n,\n,,,\n\ns.,, and, a\n\n\n\n\n,,\n\n\n\n\n\n\n\n\n\n,\n\n to\n\n\n\n\n\n\n\n,\n\n\n\n\ufffd,\n\n\n\n",
+        "pretrained_small": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nList three primary colors.\n\n### Response:\n\nList three colors.\n\n### Description:\n\nThe color-list is used to specify the colors for the request. Each request type is represented by a color. The default is red.\n\n### Usage:\n\nThe following examples describe the actions that must be performed in order to execute the following action.\n\n### Response:\n\nList two primary colors.\n\n###",
+        "instruct_tuned": "White is an appropriate color."
+      }
+    },
+    {
+      "kind": "instruction",
+      "entry": {
+        "instruction": "Convert 100 degrees Celsius to Fahrenheit.",
+        "input": ""
+      },
+      "prompt": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nConvert 100 degrees Celsius to Fahrenheit.\n\n### Response:\n",
+      "outputs": {
+        "from_scratch": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nConvert 100 degrees Celsius to Fahrenheit.\n\n### Response:\n\n\n\n \ufffd, a,,,!\n\n\u201d\n\n\n\n\n, two\n\n\n\n\n,\n,,,\n\n\n_,, and, a\n\n\n\n\n,,\n\n\n\n\n\n\n\n\n\n\n\n\n to\n of,,\n\n\n\n,\n\n\n two\ufffd,\n\n\n\n",
+        "pretrained_small": "Below is an instruction that describes a task. Write a response that appropriately completes the request.\n\n### Instruction:\nConvert 100 degrees Celsius to Fahrenheit.\n\n### Response:\n\nWrite a response that corrects your error level.\n\n####\n\n#1. Write a response that has a valid value.\n\n###\n\n// The first line of code assumes that the request is valid.\n\nif (request.status == 200) {\n\n// Write a response that is valid.\n\nwriteRequest(\"Request status: \" + request.status",
+        "instruct_tuned": "Conversion 101 degrees Celsius to Fahrenheit."
+      }
+    }
+  ],
+  "heldout_test_examples": [
+    {
+      "instruction": "Convert this sentence to passive voice",
+      "input": "The chef cooked a delicious meal.",
+      "output": "A delicious meal was cooked by the chef.",
+      "model_response": "The chef cooked a delicious meal."
+    },
+    {
+      "instruction": "Convert 45 kilometers to meters.",
+      "input": "",
+      "output": "45 kilometers is 45000 meters.",
+      "model_response": "Convert 45 kilometers to meters."
+    },
+    {
+      "instruction": "Translate the following sentence into French.",
+      "input": "Where is the nearest restaurant?",
+      "output": "O\u00f9 est le restaurant le plus proche?",
+      "model_response": "Where is the nearest restaurant?\n\n###"
+    },
+    {
+      "instruction": "What is an antonym of 'advanced'?",
+      "input": "",
+      "output": "An antonym of 'advanced' is 'primitive'.",
+      "model_response": "An antonym of 'advanced' is a term used to describe a task that is advanced."
+    },
+    {
+      "instruction": "What is the opposite of 'thin'?",
+      "input": "",
+      "output": "The opposite of 'thin' is 'thick'.",
+      "model_response": "The opposite of 'thin'?"
+    }
+  ],
+  "skipped_sections": []
+}

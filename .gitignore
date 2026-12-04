@@ -1,0 +1,30 @@
+# Byte-compiled / Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Checkpoints (keep folder tracked via .gitkeep)
+*.pth
+*.pt
+checkpoints/history.json
+!checkpoints/.gitkeep
+
+# Cached weights, datasets, and generated corpora
+pretrained/
+data/raw_books/
+data/corpus.txt
+data/instruct/
+*.safetensors
+
+# Runtime plots at repo root (reports/ stays tracked)
+loss_curve.png
+
+# Jupyter & IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
