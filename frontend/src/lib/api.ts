@@ -23,6 +23,8 @@ export interface StatusResponse {
   device: string;
   cuda_available: boolean;
   pytorch_version: string;
+  active_checkpoint?: string | null;
+  offline?: boolean;
   checkpoints: CheckpointInfo[];
   corpus_available: boolean;
 }
@@ -158,11 +160,16 @@ export async function fetchTokenize(text: string): Promise<{ count: number; toke
   return res.json();
 }
 
-export async function fetchInspect(prompt: string, checkpoint: string): Promise<InspectResponse> {
+export async function fetchInspect(
+  prompt: string,
+  checkpoint: string,
+  temperature = 1.0,
+  top_k = 0
+): Promise<InspectResponse> {
   const res = await fetch(`${API_BASE}/api/inspect`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, checkpoint }),
+    body: JSON.stringify({ prompt, checkpoint, temperature, top_k }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

@@ -62,26 +62,45 @@ def check_bootstrap_creation() -> None:
 
 
 def check_backend_endpoints() -> None:
-    """Verify FastAPI endpoints (/status, /tokenize, /inspect, /stream, /benchmarks)."""
+    """Verify all 7 FastAPI endpoints (/status, /tokenize, /inspect, /stream, /compare, /micro-train, /benchmarks)."""
     with TestClient(app) as client:
         status_resp = client.get("/api/status")
         assert status_resp.status_code == 200
         status_data = status_resp.json()
         assert status_data["checkpoints"], "Expected at least one checkpoint"
-        ckpt_name = status_data["checkpoints"][0]["name"]
+        assert status_data.get("offline") is True
+        assert status_data.get("active_checkpoint")
+        ckpt_name = status_data["active_checkpoint"]
 
-        tok_resp = client.post("/api/tokenize", json={"text": "I am hungry"})
+        tok_resp = client.post("/api/tokenize", json={"text": "I am hungry "})
         assert tok_resp.status_code == 200
         assert tok_resp.json()["count"] >= 3
 
-        insp_resp = client.post(
+        insp_low = client.post(
             "/api/inspect",
-            json={"prompt": "I am hungry ", "checkpoint": ckpt_name},
+            json={"prompt": "I am hungry ", "checkpoint": ckpt_name, "temperature": 0.2, "top_k": 40},
         )
-        assert insp_resp.status_code == 200
-        insp_data = insp_resp.json()
+        insp_high = client.post(
+            "/api/inspect",
+            json={"prompt": "I am hungry ", "checkpoint": ckpt_name, "temperature": 1.2, "top_k": 40},
+        )
+        assert insp_low.status_code == 200 and insp_high.status_code == 200
+        insp_data = insp_low.json()
+        t_len = len(insp_data["tokens"])
         assert len(insp_data["top_candidates"]) == 10
         assert len(insp_data["attentions"]) == insp_data["n_layers"]
+        assert len(insp_data["attentions"][0]) == insp_data["n_heads"]
+        assert len(insp_data["attentions"][0][0]) == t_len
+        assert len(insp_data["attentions"][0][0][0]) == t_len
+        # Verify upper-triangular causal mask zeros (j > i)
+        for i in range(t_len):
+            for j in range(i + 1, t_len):
+                assert insp_data["attentions"][0][0][i][j] == 0.0
+        # Verify top probability reacts to temperature (sharper at 0.2 than 1.2)
+        assert (
+            insp_low.json()["top_candidates"][0]["prob"]
+            > insp_high.json()["top_candidates"][0]["prob"]
+        )
 
         stream_resp = client.post(
             "/api/stream",
@@ -112,6 +131,23 @@ def check_backend_endpoints() -> None:
         assert cmp_resp.status_code == 200
         cmp_data = cmp_resp.json()
         assert "a" in cmp_data and "b" in cmp_data and "output" in cmp_data["a"]
+
+        micro_name = "_test_micro_tmp.pth"
+        micro_resp = client.post(
+            "/api/micro-train",
+            data={
+                "text": "Pure PyTorch GPT-2 learns from local text notes offline without any cloud APIs.",
+                "base_checkpoint": "",
+                "checkpoint_name": micro_name,
+                "steps": "5",
+                "lr": "0.0005",
+            },
+        )
+        assert micro_resp.status_code == 200
+        assert "event: step" in micro_resp.text and "event: done" in micro_resp.text
+        tmp_ckpt = Path(__file__).resolve().parents[1] / "checkpoints" / micro_name
+        if tmp_ckpt.exists():
+            tmp_ckpt.unlink()
 
         bench_resp = client.get("/api/benchmarks")
         assert bench_resp.status_code == 200

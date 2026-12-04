@@ -338,7 +338,7 @@ def build_kaggle_notebook() -> Path:
             "!nvidia-smi\n"
             "import torch\n"
             'print("PyTorch:", torch.__version__, "| CUDA:", torch.cuda.is_available(), "| GPUs:", torch.cuda.device_count())\n\n'
-            'BRANCH = "feat/hackathon-studio"  # Switch to "main" after merging\n'
+            'BRANCH = "main"  # Merged feat/hackathon-studio into main\n'
             "%cd /kaggle/working\n"
             "!if [ -d Boi-Gpt-from-scratch ]; then cd Boi-Gpt-from-scratch && git fetch origin; "
             "else git clone https://github.com/rahat4528/Boi-Gpt-from-scratch.git; fi\n"

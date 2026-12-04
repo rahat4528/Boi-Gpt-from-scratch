@@ -61,7 +61,12 @@ export default function PlaygroundTab({ checkpoints }: PlaygroundTabProps) {
     if (!selectedCkpt) return;
     setErrorMsg("");
     try {
-      const data = await fetchInspect(targetPrompt || prompt, selectedCkpt);
+      const data = await fetchInspect(
+        targetPrompt || prompt,
+        selectedCkpt,
+        temperature,
+        topK
+      );
       setInspection(data);
       setCandidates(data.top_candidates);
       if (layerIdx >= data.n_layers) setLayerIdx(0);
@@ -70,6 +75,18 @@ export default function PlaygroundTab({ checkpoints }: PlaygroundTabProps) {
       setErrorMsg(err instanceof Error ? err.message : "Inspection failed");
     }
   };
+
+  useEffect(() => {
+    if (!inspection || streaming || !selectedCkpt || !prompt.trim()) return;
+    const timer = setTimeout(() => {
+      fetchInspect(generatedText || prompt, selectedCkpt, temperature, topK)
+        .then((data) => setCandidates(data.top_candidates))
+        .catch(() => {});
+    }, 150);
+    return () => clearTimeout(timer);
+    // Recompute top-10 candidate probabilities reactively when sliders change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [temperature, topK]);
 
   const handleStream = async () => {
     if (!selectedCkpt || !prompt.trim()) return;

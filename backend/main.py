@@ -145,6 +145,8 @@ class TokenizeRequest(BaseModel):
 class InspectRequest(BaseModel):
     prompt: str = Field(..., min_length=1)
     checkpoint: str = "best_gpt2.pth"
+    temperature: float = Field(default=1.0, ge=0.0, le=2.0)
+    top_k: int = Field(default=0, ge=0, le=200)
 
 
 class StreamRequest(BaseModel):
@@ -168,14 +170,17 @@ class CompareRequest(BaseModel):
 
 @app.get("/api/status")
 def get_status() -> dict[str, Any]:
-    """Return runtime device info, available checkpoints, and corpus metadata."""
+    """Return runtime device info, available checkpoints, and offline capability."""
     ensure_bootstrap_checkpoint(ROOT)
     checkpoints = _list_checkpoints()
     corpus_path = ROOT / "data" / "corpus.txt"
+    active = next((c["name"] for c in checkpoints if "error" not in c), None)
     return {
         "device": str(DEVICE),
         "cuda_available": torch.cuda.is_available(),
         "pytorch_version": torch.__version__,
+        "active_checkpoint": active,
+        "offline": True,
         "checkpoints": checkpoints,
         "corpus_available": corpus_path.exists(),
     }
@@ -213,8 +218,9 @@ def inspect_prompt(req: InspectRequest) -> dict[str, Any]:
     with torch.no_grad():
         logits, tel = model.forward_with_telemetry(idx_tensor)
         last_logits = logits[0, -1, :]
-        probs = F.softmax(last_logits, dim=-1)
-        top_probs, top_ids = torch.topk(probs, k=10)
+        _, top_candidates = _next_token_distribution(
+            last_logits, temperature=req.temperature, top_k=req.top_k
+        )
 
     tokens = [
         {"index": i, "id": tid, "text": TOKENIZER.decode([tid])}
@@ -226,15 +232,6 @@ def inspect_prompt(req: InspectRequest) -> dict[str, Any]:
             for head in layer_attn[0].tolist()
         ]
         for layer_attn in tel["attentions"]
-    ]
-
-    top_candidates = [
-        {
-            "token_id": int(tid),
-            "token_text": TOKENIZER.decode([int(tid)]),
-            "prob": round(float(p), 5),
-        }
-        for tid, p in zip(top_ids.tolist(), top_probs.tolist())
     ]
 
     return {
