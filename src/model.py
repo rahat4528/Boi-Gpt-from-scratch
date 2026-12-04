@@ -30,19 +30,34 @@ class TransformerBlock(nn.Module):
         self.norm2 = LayerNorm(cfg["emb_dim"])
         self.drop_shortcut = nn.Dropout(cfg["drop_rate"])
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        return_telemetry: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, dict[str, Any]]:
         """Apply Pre-LN attention and feed-forward blocks with residual skips."""
         shortcut = x  # (B, T, C)
-        x = self.norm1(x)  # (B, T, C) -> (B, T, C)
-        x = self.att(x)  # (B, T, C) -> (B, T, C)
-        x = self.drop_shortcut(x)  # (B, T, C)
-        x = x + shortcut  # (B, T, C)
+        x_norm = self.norm1(x)  # (B, T, C) -> (B, T, C)
+        if return_telemetry:
+            att_out, attn_weights = self.att(x_norm, return_attn=True)
+        else:
+            att_out = self.att(x_norm)
+            attn_weights = None
+        x = self.drop_shortcut(att_out) + shortcut  # (B, T, C)
 
         shortcut = x  # (B, T, C)
         x = self.norm2(x)  # (B, T, C) -> (B, T, C)
         x = self.ff(x)  # (B, T, C) -> (B, T, C)
         x = self.drop_shortcut(x)  # (B, T, C)
         x = x + shortcut  # (B, T, C)
+
+        if return_telemetry:
+            telemetry = {
+                "attn_weights": attn_weights,
+                "activation_norm": float(x.detach().norm(dim=-1).mean().item()),
+                "activation_std": float(x.detach().std().item()),
+            }
+            return x, telemetry
         return x
 
 
@@ -102,6 +117,42 @@ class GPTModel(nn.Module):
         x = self.final_norm(x)  # (B, T, C) -> (B, T, C)
         logits = self.out_head(x)  # (B, T, C) -> (B, T, vocab_size)
         return logits
+
+    def forward_with_telemetry(
+        self, in_idx: torch.Tensor
+    ) -> tuple[torch.Tensor, dict[str, Any]]:
+        """Run forward pass while collecting attention weights and layer activation stats."""
+        _, seq_len = in_idx.shape  # (B, T)
+        context_length = self.pos_emb.weight.shape[0]
+        assert seq_len <= context_length, (
+            f"Sequence length {seq_len} exceeds context_length {context_length}"
+        )
+
+        tok_embeds = self.tok_emb(in_idx)  # (B, T) -> (B, T, C)
+        positions = torch.arange(seq_len, device=in_idx.device)  # (T,)
+        pos_embeds = self.pos_emb(positions)  # (T,) -> (T, C)
+
+        x = self.drop_emb(tok_embeds + pos_embeds)  # (B, T, C)
+        attentions: list[torch.Tensor] = []
+        layer_activations: list[dict[str, float | int]] = []
+
+        for idx, block in enumerate(self.trf_blocks):
+            x, info = block(x, return_telemetry=True)
+            attentions.append(info["attn_weights"].detach())
+            layer_activations.append(
+                {
+                    "layer": idx,
+                    "norm": info["activation_norm"],
+                    "std": info["activation_std"],
+                }
+            )
+
+        x = self.final_norm(x)  # (B, T, C) -> (B, T, C)
+        logits = self.out_head(x)  # (B, T, C) -> (B, T, vocab_size)
+        return logits, {
+            "attentions": attentions,
+            "layer_activations": layer_activations,
+        }
 
 
 def count_parameters(model: nn.Module) -> int:

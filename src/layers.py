@@ -87,7 +87,11 @@ class MultiHeadAttention(nn.Module):
             persistent=False,
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        return_attn: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
         """Compute causal masked multi-head self-attention."""
         b, num_tokens, _ = x.shape  # (B, T, d_in)
 
@@ -109,10 +113,13 @@ class MultiHeadAttention(nn.Module):
         attn_scores = attn_scores.masked_fill(causal_mask, -torch.inf)  # (B, n_heads, T, T)
 
         attn_weights = torch.softmax(attn_scores, dim=-1)  # (B, n_heads, T, T)
-        attn_weights = self.dropout(attn_weights)  # (B, n_heads, T, T)
+        attn_probs = self.dropout(attn_weights)  # (B, n_heads, T, T)
 
-        context_vec = attn_weights @ values  # (B, n_heads, T, T) @ (B, n_heads, T, head_dim) -> (B, n_heads, T, head_dim)
+        context_vec = attn_probs @ values  # (B, n_heads, T, T) @ (B, n_heads, T, head_dim) -> (B, n_heads, T, head_dim)
         context_vec = context_vec.transpose(1, 2)  # (B, n_heads, T, head_dim) -> (B, T, n_heads, head_dim)
         context_vec = context_vec.contiguous().view(b, num_tokens, self.d_out)  # (B, T, n_heads, head_dim) -> (B, T, d_out)
 
-        return self.out_proj(context_vec)  # (B, T, d_out) -> (B, T, d_out)
+        out = self.out_proj(context_vec)  # (B, T, d_out) -> (B, T, d_out)
+        if return_attn:
+            return out, attn_weights
+        return out

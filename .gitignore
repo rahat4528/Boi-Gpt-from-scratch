@@ -28,3 +28,9 @@ loss_curve.png
 .ipynb_checkpoints/
 .vscode/
 .idea/
+
+# Frontend (Next.js)
+node_modules/
+.next/
+frontend/out/
+frontend/next-env.d.ts
