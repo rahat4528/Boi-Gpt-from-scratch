@@ -97,10 +97,28 @@ def check_backend_endpoints() -> None:
         assert stream_resp.status_code == 200
         assert "event: token" in stream_resp.text and "event: done" in stream_resp.text
 
+        cmp_resp = client.post(
+            "/api/compare",
+            json={
+                "prompt": "I am hungry ",
+                "checkpoint_a": ckpt_name,
+                "checkpoint_b": ckpt_name,
+                "max_tokens": 4,
+                "temperature": 0.7,
+                "top_k": 20,
+                "seed": 123,
+            },
+        )
+        assert cmp_resp.status_code == 200
+        cmp_data = cmp_resp.json()
+        assert "a" in cmp_data and "b" in cmp_data and "output" in cmp_data["a"]
+
         bench_resp = client.get("/api/benchmarks")
         assert bench_resp.status_code == 200
-        bench = bench_resp.json()["architectures"]
+        bench_json = bench_resp.json()
+        bench = bench_json["architectures"]
         assert "classic" in bench and "modern" in bench
+        assert "trained_metrics" in bench_json
 
 
 def main() -> int:

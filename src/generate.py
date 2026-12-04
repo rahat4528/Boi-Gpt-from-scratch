@@ -72,7 +72,10 @@ def generate_and_print_sample(
 ) -> str:
     """Print prompt, encoded tensor, and generated continuation, then restore train mode."""
     model.eval()
-    context_size = model.pos_emb.weight.shape[0]
+    if hasattr(model, "cfg") and "context_length" in model.cfg:
+        context_size = int(model.cfg["context_length"])
+    else:
+        context_size = model.pos_emb.weight.shape[0]
     encoded = text_to_token_ids(start_context, tokenizer).to(device)
     token_ids = generate(
         model=model,

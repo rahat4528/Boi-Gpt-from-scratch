@@ -30,6 +30,7 @@ from src.config import TRAIN_CONFIG, default_num_workers, get_config
 from src.dataset import create_dataloader, split_text
 from src.generate import generate_and_print_sample
 from src.model import GPTModel, count_parameters
+from src.modern import ModernGPTModel
 
 
 def get_project_root() -> Path:
@@ -163,6 +164,7 @@ def plot_loss_curve(history: dict[str, list[float | int]], output_path: Path) ->
 
 def train_model(
     config_name: str = "124m",
+    arch: str = "classic",
     epochs: int = TRAIN_CONFIG["num_epochs"],
     batch_size: int = TRAIN_CONFIG["batch_size"],
     context_length: int | None = None,
@@ -265,8 +267,11 @@ def train_model(
         f"Steps/epoch: {len(train_loader)}"
     )
 
-    model = GPTModel(model_cfg).to(device)
-    count_parameters(model)
+    if arch == "modern":
+        model = ModernGPTModel(model_cfg).to(device)
+    else:
+        model = GPTModel(model_cfg).to(device)
+    param_count = count_parameters(model)
 
     if multi_gpu and device.type == "cuda" and torch.cuda.device_count() > 1:
         print(f"Using nn.DataParallel across {torch.cuda.device_count()} CUDA GPUs")
@@ -430,9 +435,11 @@ def train_model(
             best_val_loss = epoch_val_loss
             best_epoch = epoch
             no_improve_epochs = 0
-            best_path = checkpoints_dir / "best_gpt2.pth"
+            best_filename = "best_gpt2.pth" if arch == "classic" else f"best_{arch}_gpt2.pth"
+            best_path = checkpoints_dir / best_filename
             torch.save(
                 {
+                    "arch": arch,
                     "model_state_dict": raw_model.state_dict(),
                     "config": model_cfg,
                     "epoch": epoch,
@@ -448,6 +455,7 @@ def train_model(
             no_improve_epochs += 1
 
         latest_state = {
+            "arch": arch,
             "model_state_dict": raw_model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
@@ -491,6 +499,22 @@ def train_model(
     plot_loss_curve(history, curve_path)
 
     elapsed = time.time() - start_time
+    metrics_payload = {
+        "arch": arch,
+        "config_name": config_name,
+        "config": model_cfg,
+        "params": param_count,
+        "best_epoch": best_epoch,
+        "best_val_loss": round(float(best_val_loss), 4),
+        "final_train_loss": round(float(last_train_loss), 4) if not math.isnan(last_train_loss) else None,
+        "final_val_loss": round(float(last_val_loss), 4) if not math.isnan(last_val_loss) else None,
+        "tokens_seen": tokens_seen,
+        "elapsed_seconds": round(elapsed, 2),
+        "history": history,
+    }
+    metrics_path = checkpoints_dir / f"{arch}_metrics.json"
+    metrics_path.write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
+
     print(
         f"Training complete in {elapsed:.1f}s | Best val loss: {best_val_loss:.3f} "
         f"(epoch {best_epoch})"
@@ -500,6 +524,7 @@ def train_model(
         "best_val_loss": best_val_loss,
         "best_epoch": best_epoch,
         "elapsed_seconds": elapsed,
+        "metrics_path": str(metrics_path),
     }
 
 
@@ -507,6 +532,7 @@ def parse_args() -> argparse.Namespace:
     """Parse training CLI options with defaults from TRAIN_CONFIG."""
     parser = argparse.ArgumentParser(description="Train GPT-2 from scratch.")
     parser.add_argument("--config", choices=["124m", "fast"], default="124m")
+    parser.add_argument("--arch", choices=["classic", "modern"], default="classic")
     parser.add_argument("--epochs", type=int, default=TRAIN_CONFIG["num_epochs"])
     parser.add_argument("--batch_size", type=int, default=TRAIN_CONFIG["batch_size"])
     parser.add_argument("--context_length", type=int, default=None)
@@ -535,6 +561,7 @@ if __name__ == "__main__":
     args = parse_args()
     train_model(
         config_name=args.config,
+        arch=args.arch,
         epochs=args.epochs,
         batch_size=args.batch_size,
         context_length=args.context_length,

@@ -12,6 +12,7 @@ env/
 *.pth
 *.pt
 checkpoints/history.json
+checkpoints/*_metrics.json
 !checkpoints/.gitkeep
 
 # Cached weights, datasets, and generated corpora

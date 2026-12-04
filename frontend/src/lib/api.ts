@@ -102,6 +102,23 @@ export interface ArchitectureSpec {
   latency_ms_32tok: number;
 }
 
+export interface TrainedMetrics {
+  arch: string;
+  config_name?: string;
+  params: number;
+  best_epoch: number;
+  best_val_loss: number;
+  final_train_loss: number | null;
+  final_val_loss: number | null;
+  tokens_seen: number;
+  elapsed_seconds: number;
+  history?: {
+    steps: number[];
+    train_losses: number[];
+    val_losses: number[];
+  };
+}
+
 export interface BenchmarksResponse {
   device: string;
   architectures: {
@@ -122,6 +139,7 @@ export interface BenchmarksResponse {
       perplexity: number;
     }>;
   } | null;
+  trained_metrics?: TrainedMetrics[];
 }
 
 export async function fetchStatus(): Promise<StatusResponse> {

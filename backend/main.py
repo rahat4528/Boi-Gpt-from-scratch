@@ -29,6 +29,7 @@ from backend.demo_bootstrap import (
 from src.config import TRAIN_CONFIG, get_config
 from src.dataset import create_dataloader, split_text
 from src.model import GPTModel
+from src.modern import ModernGPTModel
 from src.train import calc_loss_loader
 
 TOKENIZER = tiktoken.get_encoding("gpt2")
@@ -88,11 +89,15 @@ def _load_model(ckpt_name: str) -> tuple[GPTModel, dict[str, Any]]:
         ckpt = torch.load(path, map_location=DEVICE, weights_only=False)
 
     cfg = ckpt.get("config") or get_config("fast")
-    model = GPTModel(cfg).to(DEVICE)
+    arch = ckpt.get("arch", "classic")
+    model: torch.nn.Module = (
+        ModernGPTModel(cfg).to(DEVICE) if arch == "modern" else GPTModel(cfg).to(DEVICE)
+    )
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
     meta = {
         "name": path.name,
+        "arch": arch,
         "config": cfg,
         "epoch": ckpt.get("epoch"),
         "step": ckpt.get("step"),
@@ -525,9 +530,19 @@ def get_benchmarks() -> dict[str, Any]:
     if results_path.exists():
         results_data = json.loads(results_path.read_text(encoding="utf-8"))
 
+    trained_metrics: list[dict[str, Any]] = []
+    ckpt_dir = ROOT / "checkpoints"
+    if ckpt_dir.exists():
+        for m_path in sorted(ckpt_dir.glob("*_metrics.json")):
+            try:
+                trained_metrics.append(json.loads(m_path.read_text(encoding="utf-8")))
+            except Exception:
+                pass
+
     return {
         "device": str(DEVICE),
         "architectures": _BENCHMARK_CACHE,
         "history": history_data,
         "evaluation": results_data,
+        "trained_metrics": trained_metrics,
     }

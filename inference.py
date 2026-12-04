@@ -12,6 +12,7 @@ import torch
 from src.config import get_config
 from src.generate import generate, text_to_token_ids, token_ids_to_text
 from src.model import GPTModel
+from src.modern import ModernGPTModel
 
 
 def resolve_checkpoint_path(raw_path: str) -> Path:
@@ -44,12 +45,18 @@ def load_model_from_checkpoint(
 
     if isinstance(checkpoint, dict) and "model_state_dict" in checkpoint:
         cfg = checkpoint.get("config") or get_config(fallback_config)
+        arch = checkpoint.get("arch", "classic")
         state_dict = checkpoint["model_state_dict"]
     else:
         cfg = get_config(fallback_config)
+        arch = "classic"
         state_dict = checkpoint
 
-    model = GPTModel(cfg).to(device)
+    model = (
+        ModernGPTModel(cfg).to(device)
+        if arch == "modern"
+        else GPTModel(cfg).to(device)
+    )
     model.load_state_dict(state_dict)
     model.eval()
     return model
@@ -66,7 +73,11 @@ def run_generation(
 ) -> str:
     """Generate and decode text continuation for a prompt."""
     encoded = text_to_token_ids(prompt, tokenizer).to(device)
-    context_size = model.pos_emb.weight.shape[0]
+    context_size = (
+        model.cfg["context_length"]
+        if hasattr(model, "cfg") and "context_length" in model.cfg
+        else model.pos_emb.weight.shape[0]
+    )
     effective_top_k = top_k if (top_k > 0 and temperature > 0.0) else None
     output_ids = generate(
         model=model,

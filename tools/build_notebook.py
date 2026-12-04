@@ -333,39 +333,55 @@ def build_kaggle_notebook() -> Path:
 
     nb = nbf.v4.new_notebook()
     cells: list[nbf.NotebookNode] = [
-        # Cell 1: GPU check, clone/pull repo, install tiktoken
+        # Cell 1: GPU check, clone/pull repo, checkout target branch, install tiktoken
         nbf.v4.new_code_cell(
             "!nvidia-smi\n"
             "import torch\n"
             'print("PyTorch:", torch.__version__, "| CUDA:", torch.cuda.is_available(), "| GPUs:", torch.cuda.device_count())\n\n'
+            'BRANCH = "feat/hackathon-studio"  # Switch to "main" after merging\n'
             "%cd /kaggle/working\n"
-            "!if [ -d Boi-Gpt-from-scratch ]; then cd Boi-Gpt-from-scratch && git pull; "
+            "!if [ -d Boi-Gpt-from-scratch ]; then cd Boi-Gpt-from-scratch && git fetch origin; "
             "else git clone https://github.com/rahat4528/Boi-Gpt-from-scratch.git; fi\n"
             "%cd /kaggle/working/Boi-Gpt-from-scratch\n"
+            "!git checkout {BRANCH} && git pull origin {BRANCH}\n"
             "!pip install -q tiktoken"
         ),
         # Cell 2: Fetch 20 Project Gutenberg books
         nbf.v4.new_code_cell("!python data/fetch_books.py"),
-        # Cell 3: Run sanity checks
-        nbf.v4.new_code_cell("!python tests/sanity_check.py"),
-        # Cell 4: Full 124M training with FP16 AMP and --multi_gpu
+        # Cell 3: Run sanity & studio unit tests
         nbf.v4.new_code_cell(
-            "!python src/train.py --config 124m --epochs 10 --batch_size 16 --lr 4e-4 "
+            "!python tests/sanity_check.py\n"
+            "!python tests/test_studio.py"
+        ),
+        # Cell 4: Full Classic GPT-2 124M training with FP16 AMP and --multi_gpu
+        nbf.v4.new_code_cell(
+            "!python src/train.py --config 124m --arch classic --epochs 10 --batch_size 16 --lr 4e-4 "
             "--multi_gpu --checkpoint_dir /kaggle/working/checkpoints"
         ),
-        # Cell 5: Plot loss curve and sample 5 prompts across temperatures 0.0, 0.7, 1.0
+        # Cell 5: Optional Modern Transformer (RMSNorm + RoPE + SwiGLU) GPU training
         nbf.v4.new_code_cell(
+            "# Optional: Train ModernGPTModel (RMSNorm + RoPE + SwiGLU) and export modern_metrics.json\n"
+            "!python src/train.py --config 124m --arch modern --epochs 10 --batch_size 16 --lr 4e-4 "
+            "--multi_gpu --checkpoint_dir /kaggle/working/checkpoints"
+        ),
+        # Cell 6: Plot loss curve, inspect *_metrics.json, and sample 5 prompts across temperatures
+        nbf.v4.new_code_cell(
+            "import json\n"
             "from pathlib import Path\n"
             "import torch\n"
             "import tiktoken\n"
             "from IPython.display import Image, display\n"
             "from src.model import GPTModel\n"
             "from src.generate import generate_and_print_sample\n\n"
-            'curve_path = Path("/kaggle/working/checkpoints/loss_curve.png")\n'
+            'ckpt_dir = Path("/kaggle/working/checkpoints")\n'
+            'curve_path = ckpt_dir / "loss_curve.png"\n'
             "if curve_path.exists():\n"
             "    display(Image(filename=str(curve_path)))\n\n"
+            'for mf in sorted(ckpt_dir.glob("*_metrics.json")):\n'
+            "    summary = json.loads(mf.read_text())\n"
+            '    print(f"{mf.name}: arch={summary.get(\'arch\')}, best_epoch={summary.get(\'best_epoch\')}, best_val_loss={summary.get(\'best_val_loss\')}")\n\n'
             'device = torch.device("cuda" if torch.cuda.is_available() else "cpu")\n'
-            'ckpt = torch.load("/kaggle/working/checkpoints/best_gpt2.pth", map_location=device, weights_only=False)\n'
+            'ckpt = torch.load(ckpt_dir / "best_gpt2.pth", map_location=device, weights_only=False)\n'
             'model = GPTModel(ckpt["config"]).to(device)\n'
             'model.load_state_dict(ckpt["model_state_dict"])\n'
             'tokenizer = tiktoken.get_encoding("gpt2")\n\n'

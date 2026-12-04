@@ -76,6 +76,40 @@ export default function ArchitectureLabTab() {
         ))}
       </div>
 
+      {data.trained_metrics && data.trained_metrics.length > 0 && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+          <h3 className="mb-3 text-sm font-semibold text-slate-200">
+            Saved Training Runs (`checkpoints/*_metrics.json`)
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800 text-slate-400">
+                  <th className="py-2 pr-4">Arch</th>
+                  <th className="py-2 pr-4">Params</th>
+                  <th className="py-2 pr-4">Best Epoch</th>
+                  <th className="py-2 pr-4">Best Val Loss</th>
+                  <th className="py-2 pr-4">Tokens Seen</th>
+                  <th className="py-2">Elapsed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.trained_metrics.map((m) => (
+                  <tr key={m.arch} className="border-b border-slate-900 font-mono">
+                    <td className="py-2 pr-4 text-cyan-300">{m.arch}</td>
+                    <td className="py-2 pr-4 text-slate-300">{m.params.toLocaleString()}</td>
+                    <td className="py-2 pr-4 text-slate-300">{m.best_epoch}</td>
+                    <td className="py-2 pr-4 text-emerald-400">{m.best_val_loss.toFixed(4)}</td>
+                    <td className="py-2 pr-4 text-slate-300">{m.tokens_seen.toLocaleString()}</td>
+                    <td className="py-2 text-slate-300">{m.elapsed_seconds.toFixed(1)}s</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {data.evaluation?.perplexity && data.evaluation.perplexity.length > 0 && (
         <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
           <h3 className="mb-3 text-sm font-semibold text-slate-200">
